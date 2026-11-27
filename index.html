@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alimente o bichinho</title>
+    <!-- Carregando Tailwind CSS para layout responsivo e utilitários -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte divertida e legível (Fredoka + Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            background-color: #fef3c7;
+            background-image: radial-gradient(#fde68a 2px, transparent 2px);
+            background-size: 28px 28px;
+        }
+
+        h1, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Animação de pulo suave quando o bichinho ganha pontos */
+        @keyframes bouncePet {
+            0%, 100% { transform: translateY(0) scale(1); }
+            40% { transform: translateY(-18px) scale(1.06); }
+            70% { transform: translateY(-6px) scale(0.98); }
+        }
+
+        .animate-pet-jump {
+            animation: bouncePet 0.55s cubic-bezier(0.28, 0.84, 0.42, 1);
+        }
+
+        /* Animação contínua de celebração ao atingir 5+ pontos */
+        @keyframes celebratePet {
+            0%, 100% { transform: rotate(-4deg) scale(1.05); }
+            50% { transform: rotate(4deg) scale(1.1); }
+        }
+
+        .animate-pet-happy {
+            animation: celebratePet 0.8s ease-in-out infinite;
+        }
+
+        /* Flutuação suave em repouso */
+        @keyframes idleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .animate-pet-idle {
+            animation: idleFloat 2.8s ease-in-out infinite;
+        }
+
+        /* Estilo 3D amigável para os botões de jogo */
+        .btn-game {
+            transition: all 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-game:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-game:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            filter: grayscale(40%);
+        }
+
+        /* Partícula flutuante (+1 ou +2) */
+        @keyframes floatUpFade {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-45px) scale(1.3); }
+        }
+
+        .floating-point {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUpFade 0.85s ease-out forwards;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 select-none">
+
+    <!-- Cartão Principal do Jogo -->
+    <main class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-4 border-amber-300 p-6 sm:p-8 text-center relative overflow-hidden">
+        
+        <!-- Faixa decorativa superior -->
+        <div class="absolute top-0 left-0 right-0 h-3 bg-gradient-to-r from-pink-400 via-amber-400 to-emerald-400"></div>
+
+        <!-- Título do Jogo -->
+        <header class="mb-4 mt-1">
+            <h1 class="text-3xl sm:text-4xl font-bold text-amber-600 tracking-wide drop-shadow-sm">
+                Alimente o bichinho
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">Cuide bem dele até deixá-lo super feliz!</p>
+        </header>
+
+        <!-- Área Visual do Bichinho Virtual (SVG Interativo) -->
+        <section class="relative my-4 flex flex-col items-center justify-center">
+            <!-- Fundo circular colorido atrás do bichinho -->
+            <div id="pet-backdrop" class="w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-amber-100 border-4 border-amber-200 flex items-center justify-center relative transition-colors duration-500 shadow-inner">
+                
+                <!-- Container para partículas flutuantes (+1 / +2) -->
+                <div id="particles-container" class="inset-0 absolute pointer-events-none flex items-center justify-center"></div>
+
+                <!-- Ilustração SVG Fofa do Bichinho -->
+                <svg id="pet-svg" class="w-36 h-36 sm:w-40 sm:h-40 animate-pet-idle transition-transform" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Orelhas -->
+                    <ellipse cx="55" cy="52" rx="18" ry="34" transform="rotate(-18 55 52)" fill="#F59E0B" stroke="#D97706" stroke-width="4"/>
+                    <ellipse cx="55" cy="54" rx="9" ry="20" transform="rotate(-18 55 54)" fill="#FDE68A"/>
+                    
+                    <ellipse cx="145" cy="52" rx="18" ry="34" transform="rotate(18 145 52)" fill="#F59E0B" stroke="#D97706" stroke-width="4"/>
+                    <ellipse cx="145" cy="54" rx="9" ry="20" transform="rotate(18 145 54)" fill="#FDE68A"/>
+
+                    <!-- Corpo / Cabeça fofinha -->
+                    <rect x="35" y="55" width="130" height="115" rx="58" fill="#FBBF24" stroke="#D97706" stroke-width="4"/>
+                    
+                    <!-- Barriguinha clara -->
+                    <ellipse cx="100" cy="136" rx="38" ry="26" fill="#FEF3C7"/>
+
+                    <!-- Bochechas rosadas -->
+                    <ellipse id="cheek-left" cx="62" cy="112" rx="11" ry="7" fill="#F472B6" opacity="0.5"/>
+                    <ellipse id="cheek-right" cx="138" cy="112" rx="11" ry="7" fill="#F472B6" opacity="0.5"/>
+
+                    <!-- Olhos (Estado Inicial: Neutro/Faminto - 0 pontos) -->
+                    <g id="eyes-neutral">
+                        <circle cx="75" cy="96" r="9" fill="#1F2937"/>
+                        <circle cx="72" cy="93" r="3" fill="#FFFFFF"/>
+                        <circle cx="125" cy="96" r="9" fill="#1F2937"/>
+                        <circle cx="122" cy="93" r="3" fill="#FFFFFF"/>
+                    </g>
+
+                    <!-- Olhos (Estado Intermediário: Contentinho - 1 a 4 pontos) -->
+                    <g id="eyes-content" class="hidden">
+                        <circle cx="75" cy="95" r="10" fill="#1F2937"/>
+                        <circle cx="72" cy="91" r="3.5" fill="#FFFFFF"/>
+                        <circle cx="78" cy="98" r="1.5" fill="#FFFFFF"/>
+                        
+                        <circle cx="125" cy="95" r="10" fill="#1F2937"/>
+                        <circle cx="122" cy="91" r="3.5" fill="#FFFFFF"/>
+                        <circle cx="128" cy="98" r="1.5" fill="#FFFFFF"/>
+                    </g>
+
+                    <!-- Olhos (Estado Vitória: Super Feliz - >= 5 pontos) -->
+                    <g id="eyes-happy" class="hidden">
+                        <path d="M 64 98 Q 75 84 86 98" fill="none" stroke="#1F2937" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M 114 98 Q 125 84 136 98" fill="none" stroke="#1F2937" stroke-width="5" stroke-linecap="round"/>
+                    </g>
+
+                    <!-- Narizinho -->
+                    <ellipse cx="100" cy="105" rx="6" ry="4" fill="#B45309"/>
+
+                    <!-- Boca (Estado Inicial: Pequena/Esperando) -->
+                    <path id="mouth-neutral" d="M 91 116 Q 100 120 109 116" fill="none" stroke="#78350F" stroke-width="3.5" stroke-linecap="round"/>
+
+                    <!-- Boca (Estado Intermediário: Sorriso) -->
+                    <path id="mouth-content" class="hidden" d="M 86 114 Q 100 128 114 114" fill="none" stroke="#78350F" stroke-width="4" stroke-linecap="round"/>
+
+                    <!-- Boca (Estado Vitória: Sorrisão aberto) -->
+                    <g id="mouth-happy" class="hidden">
+                        <path d="M 83 113 Q 100 138 117 113 Z" fill="#EF4444" stroke="#78350F" stroke-width="3.5" stroke-linejoin="round"/>
+                        <path d="M 91 124 Q 100 119 109 124 Q 100 131 91 124 Z" fill="#FCA5A5"/>
+                    </g>
+
+                    <!-- Patinhas -->
+                    <ellipse cx="62" cy="166" rx="16" ry="10" fill="#F59E0B" stroke="#D97706" stroke-width="3.5"/>
+                    <ellipse cx="138" cy="166" rx="16" ry="10" fill="#F59E0B" stroke="#D97706" stroke-width="3.5"/>
+                </svg>
+            </div>
+        </section>
+
+        <!-- Contador de Felicidade e Barra de Progresso -->
+        <section class="bg-amber-50 rounded-2xl p-4 border-2 border-amber-200 mb-4">
+            <div id="happiness-counter" class="font-game text-2xl sm:text-3xl font-bold text-amber-800">
+                Felicidade: 0 pontos
+            </div>
+            
+            <!-- Barra visual de progresso até 5 pontos -->
+            <div class="w-full bg-amber-200/70 h-3.5 rounded-full mt-3 overflow-hidden p-0.5">
+                <div id="happiness-bar" class="bg-gradient-to-r from-amber-400 to-emerald-500 h-full rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+        </section>
+
+        <!-- Mensagem de Vitória (Oculta inicialmente, aparece quando >= 5 pontos) -->
+        <div id="victory-message" role="status" aria-live="polite" class="min-h-[3.25rem] flex items-center justify-center mb-4">
+            <!-- O texto "🎉 Seu bichinho está feliz!" será injetado aqui via JavaScript -->
+        </div>
+
+        <!-- Botões de Ação Principais -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <button id="btn-snack" type="button" class="btn-game w-full py-3.5 px-4 rounded-2xl bg-orange-500 hover:bg-orange-400 text-white font-game font-semibold text-lg flex items-center justify-center gap-2 cursor-pointer">
+                <span>🍎</span>
+                <span>Dar um lanche</span>
+                <span class="text-xs bg-orange-600/70 px-2 py-0.5 rounded-full">+1</span>
+            </button>
+
+            <button id="btn-play" type="button" class="btn-game w-full py-3.5 px-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-game font-semibold text-lg flex items-center justify-center gap-2 cursor-pointer">
+                <span>🎾</span>
+                <span>Brincar</span>
+                <span class="text-xs bg-sky-600/70 px-2 py-0.5 rounded-full">+2</span>
+            </button>
+        </section>
+
+        <!-- Botão Recomeçar -->
+        <footer>
+            <button id="btn-restart" type="button" class="btn-game w-full py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white font-game font-semibold text-base flex items-center justify-center gap-2 cursor-pointer">
+                <span>🔄</span>
+                <span>Recomeçar</span>
+            </button>
+        </footer>
+
+    </main>
+
+    <script>
+        // Estado principal do jogo: começa sempre com 0 pontos
+        let felicidade = 0;
+
+        // Referências aos elementos do DOM
+        const counterEl = document.getElementById('happiness-counter');
+        const happinessBarEl = document.getElementById('happiness-bar');
+        const victoryMessageEl = document.getElementById('victory-message');
+        const btnSnack = document.getElementById('btn-snack');
+        const btnPlay = document.getElementById('btn-play');
+        const btnRestart = document.getElementById('btn-restart');
+        
+        // Elementos visuais do bichinho
+        const petSvg = document.getElementById('pet-svg');
+        const petBackdrop = document.getElementById('pet-backdrop');
+        const particlesContainer = document.getElementById('particles-container');
+        
+        const eyesNeutral = document.getElementById('eyes-neutral');
+        const eyesContent = document.getElementById('eyes-content');
+        const eyesHappy = document.getElementById('eyes-happy');
+        
+        const mouthNeutral = document.getElementById('mouth-neutral');
+        const mouthContent = document.getElementById('mouth-content');
+        const mouthHappy = document.getElementById('mouth-happy');
+        
+        const cheekLeft = document.getElementById('cheek-left');
+        const cheekRight = document.getElementById('cheek-right');
+
+        /**
+         * Exibe um indicador flutuante (+1 ou +2) sobre o bichinho
+         */
+        function mostrarParticula(texto, corClasse) {
+            const span = document.createElement('span');
+            span.textContent = texto;
+            span.className = `floating-point text-2xl ${corClasse}`;
+            particlesContainer.appendChild(span);
+
+            setTimeout(() => {
+                span.remove();
+            }, 850);
+        }
+
+        /**
+         * Aciona animação de pulo ao interagir
+         */
+        function animarPulo() {
+            petSvg.classList.remove('animate-pet-jump');
+            // Força reflow para reiniciar a animação caso cliques sejam rápidos
+            void petSvg.offsetWidth;
+            petSvg.classList.add('animate-pet-jump');
+        }
+
+        /**
+         * Atualiza a expressão facial e estilo do bichinho conforme a pontuação
+         */
+        function atualizarExpressaoBichinho() {
+            // Reseta expressões
+            eyesNeutral.classList.add('hidden');
+            eyesContent.classList.add('hidden');
+            eyesHappy.classList.add('hidden');
+            mouthNeutral.classList.add('hidden');
+            mouthContent.classList.add('hidden');
+            mouthHappy.classList.add('hidden');
+
+            if (felicidade >= 5) {
+                // Expressão super feliz (>= 5 pontos)
+                eyesHappy.classList.remove('hidden');
+                mouthHappy.classList.remove('hidden');
+                cheekLeft.setAttribute('opacity', '0.95');
+                cheekRight.setAttribute('opacity', '0.95');
+                
+                petBackdrop.classList.remove('bg-amber-100', 'border-amber-200');
+                petBackdrop.classList.add('bg-emerald-100', 'border-emerald-300');
+                
+                petSvg.classList.remove('animate-pet-idle');
+                petSvg.classList.add('animate-pet-happy');
+            } else if (felicidade > 0) {
+                // Expressão contente (1 a 4 pontos)
+                eyesContent.classList.remove('hidden');
+                mouthContent.classList.remove('hidden');
+                cheekLeft.setAttribute('opacity', '0.75');
+                cheekRight.setAttribute('opacity', '0.75');
+                
+                petBackdrop.classList.add('bg-amber-100', 'border-amber-200');
+                petBackdrop.classList.remove('bg-emerald-100', 'border-emerald-300');
+                
+                petSvg.classList.remove('animate-pet-happy');
+                petSvg.classList.add('animate-pet-idle');
+            } else {
+                // Expressão inicial neutra (0 pontos)
+                eyesNeutral.classList.remove('hidden');
+                mouthNeutral.classList.remove('hidden');
+                cheekLeft.setAttribute('opacity', '0.45');
+                cheekRight.setAttribute('opacity', '0.45');
+                
+                petBackdrop.classList.add('bg-amber-100', 'border-amber-200');
+                petBackdrop.classList.remove('bg-emerald-100', 'border-emerald-300');
+                
+                petSvg.classList.remove('animate-pet-happy');
+                petSvg.classList.add('animate-pet-idle');
+            }
+        }
+
+        /**
+         * Atualiza a pontuação na tela, barra de progresso e verifica a condição de vitória (>= 5)
+         */
+        function atualizarTela() {
+            // Atualiza o texto do contador (singular/plural amigável)
+            const textoPontos = felicidade === 1 ? '1 ponto' : `${felicidade} pontos`;
+            counterEl.textContent = `Felicidade: ${textoPontos}`;
+
+            // Atualiza a barra visual (limitada a 100% visualmente ao atingir 5)
+            const porcentagem = Math.min((felicidade / 5) * 100, 100);
+            happinessBarEl.style.width = `${porcentagem}%`;
+
+            // Atualiza a expressão do bichinho
+            atualizarExpressaoBichinho();
+
+            // Regra de vitória: 5 pontos ou mais
+            if (felicidade >= 5) {
+                victoryMessageEl.innerHTML = `
+                    <div class="w-full py-2.5 px-4 rounded-xl bg-emerald-100 border-2 border-emerald-400 text-emerald-800 font-game font-bold text-lg sm:text-xl shadow-sm animate-bounce">
+                        🎉 Seu bichinho está feliz!
+                    </div>
+                `;
+                btnSnack.disabled = true;
+                btnPlay.disabled = true;
+            } else {
+                victoryMessageEl.innerHTML = '';
+                btnSnack.disabled = false;
+                btnPlay.disabled = false;
+            }
+        }
+
+        // 1. Botão "Dar um lanche": soma 1 ponto
+        btnSnack.addEventListener('click', () => {
+            if (btnSnack.disabled) return;
+            felicidade += 1;
+            animarPulo();
+            mostrarParticula('+1 🍎', 'text-orange-600');
+            atualizarTela();
+        });
+
+        // 2. Botão "Brincar": soma 2 pontos
+        btnPlay.addEventListener('click', () => {
+            if (btnPlay.disabled) return;
+            felicidade += 2;
+            animarPulo();
+            mostrarParticula('+2 🎾', 'text-sky-600');
+            atualizarTela();
+        });
+
+        // 5. Botão "Recomeçar": volta para 0, apaga mensagem e libera os botões
+        btnRestart.addEventListener('click', () => {
+            felicidade = 0;
+            petSvg.classList.remove('animate-pet-jump', 'animate-pet-happy');
+            atualizarTela();
+        });
+
+        // Inicializa a interface corretamente ao carregar
+        window.onload = function () {
+            atualizarTela();
+        };
+    </script>
+</body>
+</html>
